@@ -1,0 +1,67 @@
+{
+  "name": "companyscore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brutally honest company health scores — powered by public data + LLMs",
+
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+
+ 
+  "scripts": {
+    "dev":           "turbo run dev",
+    "build":         "turbo run build",
+    "typecheck":     "turbo run typecheck",
+    "lint":          "turbo run lint",
+    "test":          "turbo run test",
+    "clean":         "turbo run clean && node -e \"require('fs').rmSync('node_modules',{recursive:true,force:true})\"",
+
+ 
+    "infra:up":      "docker-compose up -d",
+    "infra:down":    "docker-compose down",
+    "infra:logs":    "docker-compose logs -f",
+
+ 
+    "db:migrate":    "psql $DATABASE_URL -f infra/postgres/init.sql",
+    "db:studio":     "docker-compose --profile devtools up pgadmin -d",
+
+
+    "dev:web":       "turbo run dev --filter=@companyscore/web",
+    "dev:agent":     "turbo run dev --filter=@companyscore/agent",
+    "build:web":     "turbo run build --filter=@companyscore/web",
+    "build:agent":   "turbo run build --filter=@companyscore/agent",
+
+  
+    "check":         "turbo run typecheck lint",
+    "format":        "prettier --write \"**/*.{ts,tsx,json,md}\" --ignore-path .gitignore"
+  },
+
+ 
+  "devDependencies": {
+    "turbo":          "^2.3.3",
+    "prettier":       "^3.3.3",
+    "typescript":     "^5.5.4",
+    "@types/node":    "^22.5.5",
+    "prettier-plugin-tailwindcss": "^0.6.8"
+  },
+
+ 
+  "prettier": {
+    "semi":          true,
+    "singleQuote":   false,
+    "tabWidth":      2,
+    "trailingComma": "es5",
+    "printWidth":    100,
+    "plugins":       ["prettier-plugin-tailwindcss"]
+  },
+
+ 
+  "packageManager": "npm@10.8.3",
+
+  
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

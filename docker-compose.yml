@@ -1,0 +1,164 @@
+# ==============================================================
+# CompanyScore AI Agent — Local Development Infrastructure
+#
+# Services:
+#   - PostgreSQL   → primary database
+#   - Redis        → BullMQ job queue + report cache
+#   - Typesense    → company name search & disambiguation
+#
+# Usage:
+#   docker-compose up -d          # start all services
+#   docker-compose down           # stop all services
+#   docker-compose down -v        # stop + wipe all volumes
+#   docker-compose logs -f redis  # tail logs for a service
+# ==============================================================
+
+# --------------------------------------------------------------
+# NAMED VOLUMES — data persists across container restarts
+# --------------------------------------------------------------
+volumes:
+  postgres_data:
+  redis_data:
+  typesense_data:
+
+# --------------------------------------------------------------
+# SHARED NETWORK
+# --------------------------------------------------------------
+networks:
+  companyscore_net:
+    driver: bridge
+
+# --------------------------------------------------------------
+# SERVICES
+# --------------------------------------------------------------
+services:
+  # ------------------------------------------------------------
+  # POSTGRESQL — Primary database
+  # Port: 5432
+  # Connection: postgresql://postgres:password@localhost:5432/companyscore
+  # ------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: cs_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: companyscore
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Run init scripts on first boot
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - companyscore_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d companyscore"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ------------------------------------------------------------
+  # REDIS — BullMQ job queue + report cache (TTL 24hrs)
+  # Port: 6379
+  # Connection: redis://localhost:6379
+  # ------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: cs_redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 512mb
+      --maxmemory-policy noeviction
+      --requirepass ""
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - companyscore_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ------------------------------------------------------------
+  # TYPESENSE — Fast company name lookup & disambiguation
+  # Port: 8108
+  # Dashboard: http://localhost:8108/dashboard
+  # API key (local dev): local-dev-key-change-in-prod
+  # ------------------------------------------------------------
+  typesense:
+    image: typesense/typesense:0.25.2
+    container_name: cs_typesense
+    restart: unless-stopped
+    command: >
+      --data-dir /data
+      --api-key=local-dev-key-change-in-prod
+      --listen-port=8108
+      --enable-cors
+    ports:
+      - "8108:8108"
+    volumes:
+      - typesense_data:/data
+    networks:
+      - companyscore_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8108/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ------------------------------------------------------------
+  # REDIS COMMANDER — Redis GUI for local dev inspection
+  # UI: http://localhost:8081
+  # Only runs in development — remove for staging/prod
+  # ------------------------------------------------------------
+  redis_commander:
+    image: rediscommander/redis-commander:latest
+    container_name: cs_redis_ui
+    restart: unless-stopped
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - "8081:8081"
+    networks:
+      - companyscore_net
+    depends_on:
+      redis:
+        condition: service_healthy
+    profiles:
+      # Only starts when you explicitly run:
+      # docker-compose --profile devtools up -d
+      - devtools
+
+  # ------------------------------------------------------------
+  # PGADMIN — Postgres GUI for local dev inspection
+  # UI: http://localhost:5050
+  # Login: admin@companyscore.dev / admin
+  # Only runs in development — remove for staging/prod
+  # ------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: cs_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@companyscore.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    networks:
+      - companyscore_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - devtools

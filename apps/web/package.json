@@ -1,0 +1,42 @@
+{
+  "name": "@companyscore/web",
+  "version": "0.1.0",
+  "private": true,
+
+  "scripts": {
+    "dev":       "next dev -p 3000",
+    "build":     "next build",
+    "start":     "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "lint":      "next lint",
+    "clean":     "node -e \"require('fs').rmSync('.next',{recursive:true,force:true});require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+
+  "dependencies": {
+    "@companyscore/shared-types": "*",
+
+    "next":      "^14.2.4",
+    "react":     "^18.3.1",
+    "react-dom": "^18.3.1",
+
+    "playwright": "^1.48.2",
+
+    "bullmq":    "^5.8.0",
+    "ioredis":   "^5.4.1",
+    "redis":     "^4.6.14",
+    "pg":        "^8.12.0",
+    "typesense": "^1.8.2",
+
+    "zustand":   "^4.5.2"
+  },
+
+  "devDependencies": {
+    "@types/react":       "^18.3.3",
+    "@types/react-dom":   "^18.3.0",
+    "@types/pg":          "^8.11.6",
+    "@types/node":        "^20.14.0",
+    "typescript":         "^5.4.5",
+    "eslint":             "^8.57.0",
+    "eslint-config-next": "^14.2.4"
+  }
+}

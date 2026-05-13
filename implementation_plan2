@@ -1,0 +1,36 @@
+# Intelligent Scoring & Proofs of Claims
+
+This plan addresses two major issues:
+1. **The 2.4 Score Ceiling**: Companies like SpaceX, Swiggy, and NVIDIA received unfairly low scores because the `NO_GOV_REGISTRATION` rule brutally caps their final score at 4.0 if the free registry search fails to find them. The LLM deductions bring it down further to ~2.4.
+2. **Proofs of Claims**: Red and green flags currently lack direct references. We will add a `referenceQuote` to the flags to explicitly show *why* the LLM flagged something.
+
+## Proposed Changes
+
+### Shared Types
+#### [MODIFY] `packages/shared-types/index.ts`
+- Add `referenceQuote?: string | null;` to the `Flag` interface.
+
+### Agent Backend
+#### [MODIFY] `apps/agent/scoring/rubric.ts`
+- Change `NO_GOV_REGISTRATION` from a strict `cap` of 4.0 to a `deduction` of 1.5. This allows legitimate but hard-to-scrape companies to retain a high score if their other signals (hiring, sentiment, funding) are strong.
+- Reduce its severity from `CRITICAL` to `HIGH`.
+
+#### [MODIFY] `apps/agent/scoring/engine.ts`
+- Update `LLMFlag` interface to include `referenceQuote: string | null`.
+- Update `JSON_SCHEMA_INSTRUCTIONS` to force the LLM to output a `referenceQuote` citing the exact text from the provided context that justifies the flag.
+- Update `mapLLMFlag` to map `f.referenceQuote` to the final `Flag` object.
+
+### Frontend Web
+#### [MODIFY] `apps/web/components/FlagList.tsx`
+- Render `flag.referenceQuote` inside `FlagCard`.
+- Add a new CSS class `.fl-quote` (styled like a blockquote with a left border and italicized text) to visually separate the proof from the AI's explanation.
+
+## Verification Plan
+
+### Automated Tests
+- Run `npm run typecheck` across the workspace to ensure the new `referenceQuote` property doesn't break any interfaces.
+
+### Manual Verification
+- Run a search for "Swiggy" or "Nvidia" in the local frontend.
+- Verify that the score is much higher (realistic) and no longer capped at 4.0.
+- Verify that the red/green flags now contain a stylized blockquote showing the exact excerpt the AI used as proof.

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+coverage/
+.turbo/
+.tmp-dev-logs/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
